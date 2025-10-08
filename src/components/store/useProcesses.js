@@ -5,14 +5,19 @@ import React, {
   useState,
   useCallback,
 } from "react";
-import {
-  getStoredProcesses,
-  setStoredProcesses,
-  seedIfEmpty,
-  uid,
-  setLastCreatedProcessId,
-  getLastCreatedProcessId,
-} from "./storage";
+// Simple utility functions for temporary storage
+function uid() {
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function setLastCreatedProcessId(id) {
+  // Store in sessionStorage for temporary persistence during session
+  sessionStorage.setItem("approval_last_created", id || "");
+}
+
+function getLastCreatedProcessId() {
+  return sessionStorage.getItem("approval_last_created") || "";
+}
 
 const HARDCODED = [
   {
@@ -51,48 +56,47 @@ const HARDCODED = [
   },
 ];
 
-seedIfEmpty(HARDCODED);
+// No longer using localStorage for seeding
 
 const ProcessesContext = createContext(null);
 
 export function ProcessesProvider({ children }) {
-  const [processes, setProcesses] = useState(() => getStoredProcesses());
+  const [hardcodedProcesses] = useState(() => HARDCODED);
+  const [tempProcesses, setTempProcesses] = useState([]);
 
-  const addProcess = useCallback(
-    (partial) => {
-      const next = {
-        id: uid(),
-        createdAt: new Date().toISOString(),
-        status: "draft",
-        automationOn: false,
-        rules: [],
-        ...partial,
-      };
-      const list = [next, ...processes];
-      setProcesses(list);
-      setStoredProcesses(list);
-      setLastCreatedProcessId(next.id);
-      return next;
-    },
-    [processes]
+  // Combine hardcoded and temporary processes
+  const processes = useMemo(
+    () => [...tempProcesses, ...hardcodedProcesses],
+    [tempProcesses, hardcodedProcesses]
   );
 
-  const addRuleToProcess = useCallback(
-    (processId, rule) => {
-      const list = processes.map((p) =>
+  const addProcess = useCallback((partial) => {
+    const next = {
+      id: uid(),
+      createdAt: new Date().toISOString(),
+      status: "draft",
+      automationOn: false,
+      rules: [],
+      ...partial,
+    };
+    setTempProcesses((prev) => [next, ...prev]);
+    setLastCreatedProcessId(next.id);
+    return next;
+  }, []);
+
+  const addRuleToProcess = useCallback((processId, rule) => {
+    setTempProcesses((prev) =>
+      prev.map((p) =>
         p.id === processId
           ? { ...p, rules: [...(p.rules || []), { id: uid(), ...rule }] }
           : p
-      );
-      setProcesses(list);
-      setStoredProcesses(list);
-    },
-    [processes]
-  );
+      )
+    );
+  }, []);
 
-  const toggleAutomation = useCallback(
-    (processId) => {
-      const list = processes.map((p) => {
+  const toggleAutomation = useCallback((processId) => {
+    setTempProcesses((prev) =>
+      prev.map((p) => {
         if (p.id !== processId) return p;
         const nextAutomation = !p.automationOn;
         return {
@@ -100,12 +104,9 @@ export function ProcessesProvider({ children }) {
           automationOn: nextAutomation,
           status: nextAutomation ? "active" : "inactive",
         };
-      });
-      setProcesses(list);
-      setStoredProcesses(list);
-    },
-    [processes]
-  );
+      })
+    );
+  }, []);
 
   const value = useMemo(
     () => ({

@@ -11,17 +11,28 @@ function Header() {
     { className: "container" },
     React.createElement(
       "nav",
-      { className: "nav" },
+      {
+        className:
+          "nav bg-white shadow-md rounded-lg p-4 mb-6 border border-gray-200",
+      },
       React.createElement(
         Link,
-        { to: "/", className: location.pathname === "/" ? "active" : "" },
+        {
+          to: "/",
+          className:
+            location.pathname === "/"
+              ? "active bg-blue-600 text-white px-4 py-2 rounded-md"
+              : "text-gray-600 hover:text-blue-600 px-4 py-2 rounded-md hover:bg-blue-50",
+        },
         "Dashboard"
       ),
       React.createElement(
         Link,
         {
           to: "/process/new",
-          className: location.pathname.startsWith("/process") ? "active" : "",
+          className: location.pathname.startsWith("/process")
+            ? "active bg-blue-600 text-white px-4 py-2 rounded-md"
+            : "text-gray-600 hover:text-blue-600 px-4 py-2 rounded-md hover:bg-blue-50",
         },
         "Add Approval Process"
       )
@@ -36,7 +47,9 @@ export default function App() {
     React.createElement(Header, null),
     React.createElement(
       "main",
-      { className: "container" },
+      {
+        className: "container bg-white min-h-screen",
+      },
       React.createElement(
         Routes,
         null,
