@@ -8,4 +8,7 @@ export default defineConfig({
       include: [/\.jsx?$/],
     }),
   ],
+  css: {
+    postcss: "./postcss.config.cjs",
+  },
 });
