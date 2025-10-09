@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useProcesses } from "../components/store/useProcesses";
 
@@ -10,38 +10,44 @@ export default function AddRule() {
     (s) => s.getLastCreatedProcessId
   );
 
+  // Get the process ID from navigation state or from session
   const processId = location.state?.processId || getLastCreatedProcessId();
 
+  // Form field states
   const [criteria, setCriteria] = useState("");
   const [approver, setApprover] = useState("");
   const [onApprove, setOnApprove] = useState("");
   const [onReject, setOnReject] = useState("");
 
-  const errors = useMemo(() => {
-    const e = {};
-    if (!processId) e.process = "Missing process context";
-    if (!criteria.trim()) e.criteria = "Criteria is required";
-    if (!approver) e.approvers = "Approver is required";
-    if (!onApprove.trim()) e.onApprove = "Approval action is required";
-    if (!onReject.trim()) e.onReject = "Rejection action is required";
-    return e;
-  }, [processId, criteria, approver, onApprove, onReject]);
+  // Simple inline validation (no useMemo)
+  const errors = {};
+  if (!processId) errors.process = "Missing process context";
+  if (!criteria.trim()) errors.criteria = "Criteria is required";
+  if (!approver) errors.approvers = "Approver is required";
+  if (!onApprove.trim()) errors.onApprove = "Approval action is required";
+  if (!onReject.trim()) errors.onReject = "Rejection action is required";
 
+  // Function triggered when Save Rule button is clicked
   function handleAddRule(e) {
     e.preventDefault();
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length) return; // stop if validation fails
+
+    // Add the new rule to the process in store
     addRuleToProcess(processId, {
       criteria: criteria.trim(),
       approvers: [approver],
       onApprove: onApprove.trim(),
       onReject: onReject.trim(),
     });
+
+    // Reset form fields
     setCriteria("");
     setApprover("");
     setOnApprove("");
     setOnReject("");
   }
 
+  // UI Rendering
   return React.createElement(
     "section",
     null,
@@ -55,6 +61,7 @@ export default function AddRule() {
     React.createElement(
       "form",
       { className: "form", onSubmit: handleAddRule, noValidate: true },
+      // Criteria Field
       React.createElement(
         "label",
         null,
@@ -67,6 +74,7 @@ export default function AddRule() {
         errors.criteria &&
           React.createElement("em", { className: "error" }, errors.criteria)
       ),
+      // Approver Field
       React.createElement(
         "label",
         null,
@@ -85,6 +93,7 @@ export default function AddRule() {
         errors.approvers &&
           React.createElement("em", { className: "error" }, errors.approvers)
       ),
+      // On Approve Field
       React.createElement(
         "label",
         null,
@@ -97,6 +106,7 @@ export default function AddRule() {
         errors.onApprove &&
           React.createElement("em", { className: "error" }, errors.onApprove)
       ),
+      // On Reject Field
       React.createElement(
         "label",
         null,
@@ -109,6 +119,7 @@ export default function AddRule() {
         errors.onReject &&
           React.createElement("em", { className: "error" }, errors.onReject)
       ),
+      // Form Actions (buttons)
       React.createElement(
         "div",
         { className: "actions" },
